@@ -6,7 +6,6 @@
   <title>FX Strategy & Monthly Recovery Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- TradingView Widget Library -->
   <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -15,26 +14,16 @@
       background-color: #0b0e14;
       color: #e2e8f0;
     }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #151d2a;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #2b374e;
-      border-radius: 3px;
-    }
-    .glow-blue {
-      box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
-    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #151d2a; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #2b374e; border-radius: 3px; }
+    .glow-blue { box-shadow: 0 0 15px rgba(59, 130, 246, 0.15); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col custom-scrollbar">
 
   <!-- Header Navigation -->
-  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center sticky top-0 z-50 gap-3">
+  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center sticky top-0 z-50 gap-3">
     <div class="flex items-center space-x-3">
       <div class="bg-blue-600 text-white p-2 rounded-lg font-bold shrink-0">
         <i class="fa-solid fa-chart-line text-lg"></i>
@@ -42,30 +31,44 @@
       <div>
         <h1 class="text-sm sm:text-lg font-bold text-white flex items-center gap-2 flex-wrap">
           FX Recovery & Trade Manager
-          <span class="text-[10px] sm:text-xs bg-blue-900/80 text-blue-300 border border-blue-700/50 px-2.5 py-0.5 rounded-full font-normal">10倍レバレッジ仕様</span>
+          <span class="text-[10px] sm:text-xs bg-blue-900/80 text-blue-300 border border-blue-700/50 px-2.5 py-0.5 rounded-full font-normal">10倍レバ・マルチOCO仕様</span>
         </h1>
-        <p class="text-[11px] sm:text-xs text-slate-400">機械的IFD回転トレード & 月次進捗管理 (高精度API連携版)</p>
+        <p class="text-[11px] sm:text-xs text-slate-400">機械的IFD-OCO回転トレード & 複数端末クラウド同期</p>
       </div>
     </div>
 
-    <!-- Live Rates & Status Header -->
-    <div class="flex items-center space-x-3 sm:space-x-6 w-full sm:w-auto justify-between sm:justify-end">
-      <div class="flex items-center gap-3 bg-slate-800/80 border border-slate-700/60 rounded-lg px-3 py-1.5 flex-1 sm:flex-none justify-between sm:justify-start">
-        <div class="text-right sm:text-left">
-          <div class="text-[10px] sm:text-xs text-slate-400 flex items-center justify-end sm:justify-start gap-1">
+    <!-- Live Rates & Cloud Sync Controls -->
+    <div class="flex items-center space-x-2 sm:space-x-3 w-full sm:w-auto justify-between sm:justify-end flex-wrap gap-2">
+      <!-- Live Rate Box -->
+      <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-lg px-3 py-1.5">
+        <div>
+          <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
             <span>USD/JPY リアルタイム</span>
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span id="rateStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            <span id="rateUpdatedTime" class="text-[9px] text-slate-500 font-mono">--:--</span>
           </div>
-          <div class="text-base sm:text-lg font-mono font-bold text-emerald-400" id="headerUsdJpy">158.399</div>
-        </div>
-        <div class="text-[10px] sm:text-xs text-slate-400 border-l border-slate-700 pl-3 hidden md:block">
-          <div>データ元: <span class="text-slate-200 font-semibold">Live Forex API Feed</span></div>
-          <div class="text-slate-400">高機能チャート完全同期</div>
+          <div class="flex items-center gap-1">
+            <input type="number" step="0.001" id="headerRateInput" value="158.990" oninput="onHeaderRateManualChange()"
+              class="w-24 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-base font-mono font-bold text-emerald-400 focus:outline-none focus:border-blue-500 text-right">
+            <button onclick="fetchRealtimeRate(true)" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded transition" title="今すぐレート取得">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+          </div>
         </div>
       </div>
 
-      <button onclick="resetData()" class="text-xs text-slate-400 hover:text-rose-400 transition flex items-center gap-1 bg-slate-800 px-2.5 py-2 rounded border border-slate-700 shrink-0">
-        <i class="fa-solid fa-rotate-right"></i> <span class="hidden sm:inline">初期化</span>
+      <!-- Cloud Sync Button -->
+      <button onclick="openSettingsModal()" id="cloudSyncBtn" class="text-xs bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-lg transition flex items-center gap-1.5 font-semibold">
+        <i class="fa-solid fa-cloud"></i>
+        <span id="cloudStatusLabel">同期・API設定</span>
+      </button>
+
+      <button onclick="pullFromGist(true)" id="manualPullBtn" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 px-2.5 py-2 rounded-lg transition" title="クラウドから最新データを取得">
+        <i class="fa-solid fa-cloud-arrow-down"></i>
+      </button>
+
+      <button onclick="resetData()" class="text-xs text-slate-400 hover:text-rose-400 transition flex items-center gap-1 bg-slate-800 px-2.5 py-2 rounded-lg border border-slate-700 shrink-0" title="ローカル初期化">
+        <i class="fa-solid fa-trash-arrow-up"></i>
       </button>
     </div>
   </header>
@@ -73,21 +76,18 @@
   <!-- Main Grid Layout -->
   <main class="flex-1 p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 max-w-[1920px] mx-auto w-full">
 
-    <!-- LEFT WINDOW: TradingView Advanced Chart (7/8 cols on lg) -->
+    <!-- LEFT WINDOW: TradingView Chart (7/8 cols) -->
     <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col h-[500px] sm:h-[650px] shadow-lg relative">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col h-[520px] sm:h-[680px] shadow-lg relative">
         
         <!-- Header Controls for Chart -->
         <div class="flex flex-wrap justify-between items-center mb-3 gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
-              <i class="fa-solid fa-chart-candlestick text-blue-400"></i>
-              USD/JPY TradingView 本家チャート
-            </span>
-          </div>
+          <span class="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid fa-chart-candlestick text-blue-400"></i>
+            USD/JPY TradingView 本家チャート
+          </span>
 
-          <!-- Timeframe Switcher -->
-          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
             <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px] sm:text-xs font-semibold">
               <button onclick="setTimeframe('15')" id="tf-15" class="px-2.5 py-1 rounded bg-blue-600 text-white transition">15分</button>
               <button onclick="setTimeframe('60')" id="tf-60" class="px-2.5 py-1 text-slate-400 hover:text-white transition">60分</button>
@@ -99,24 +99,17 @@
           </div>
         </div>
 
-        <!-- Legend / Active Order Distance Tracker Bar -->
+        <!-- Multi-Position Summary Tracker Bar -->
         <div class="flex flex-wrap items-center justify-between text-sm sm:text-base bg-slate-950 px-4 py-2.5 rounded border border-slate-800/80 mb-2 gap-3">
-          <div class="flex items-center gap-3">
-            <span class="text-slate-400 font-semibold text-xs sm:text-sm">発注監視:</span>
-            <span class="flex items-center gap-1 text-amber-400 font-mono text-sm sm:text-base">
-              買指値: <strong id="trackerBuy">158.399</strong>
-            </span>
+          <div class="flex items-center gap-3 flex-wrap">
+            <span class="text-slate-400 font-semibold text-xs">監視中:</span>
+            <span class="text-amber-400 font-mono font-bold" id="trackerCountSummary">0件 (0通貨)</span>
             <span class="text-slate-600">|</span>
-            <span class="flex items-center gap-1 text-emerald-400 font-mono text-sm sm:text-base">
-              利確指値: <strong id="trackerSell">158.599</strong>
-            </span>
+            <span class="text-slate-300 font-mono text-xs sm:text-sm" id="trackerAvgEntry">平均建値: --</span>
           </div>
           <div class="flex items-center gap-3 font-mono text-sm sm:text-base">
-            <span class="text-slate-400 text-xs">指値との差:</span>
-            <span class="font-bold" id="trackerDiffVal">0.000円</span>
-            <span class="text-slate-600">|</span>
-            <span class="text-slate-400 text-xs">想定/評価損益:</span>
-            <span class="font-bold" id="trackerPnlVal">+0 円</span>
+            <span class="text-slate-400 text-xs">保有評価損益:</span>
+            <span class="font-bold text-base sm:text-lg" id="trackerTotalPnl">+0 円</span>
           </div>
         </div>
 
@@ -130,7 +123,7 @@
           <div class="text-xs text-slate-400 mb-1 flex items-center gap-1">
             <i class="fa-solid fa-bullseye text-blue-400"></i> 基本運用ルール
           </div>
-          <div class="text-xs sm:text-sm font-semibold text-slate-200">5,000通貨 独立IFD回転</div>
+          <div class="text-xs sm:text-sm font-semibold text-slate-200">独立IFD-OCO回転</div>
           <div class="text-[11px] text-slate-400 mt-0.5">利確幅: +20銭〜+25銭</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
@@ -138,7 +131,7 @@
             <i class="fa-solid fa-shield-halved text-rose-400"></i> リスク絶対ルール
           </div>
           <div class="text-xs sm:text-sm font-semibold text-slate-200">ナンピン・追加資金 完全禁止</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">停滞ポジションは潔く損切り</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">逆指値(SL)で損失を厳格管理</div>
         </div>
         <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-xl">
           <div class="text-xs text-slate-400 mb-1 flex items-center gap-1">
@@ -150,98 +143,81 @@
       </div>
     </section>
 
-    <!-- RIGHT WINDOW: Active Order & History List (5/4 cols on lg) -->
-    <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 sm:gap-6">
+    <!-- RIGHT WINDOW: Multi-Position OCO Manager & History (5/4 cols) -->
+    <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4 sm:gap-5">
 
-      <!-- Active Order / Position Card with Input Form -->
-      <div class="bg-slate-900 border border-blue-500/30 rounded-xl p-4 sm:p-5 shadow-xl relative overflow-hidden glow-blue">
-        <div class="absolute top-0 right-0 bg-blue-600/20 text-blue-400 text-[10px] font-bold px-3 py-1 rounded-bl-lg border-l border-b border-blue-500/30">
-          注文・ポジション連動
-        </div>
-
-        <div class="flex items-center gap-2 mb-3 sm:mb-4">
-          <span class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></span>
-          <h2 class="text-sm sm:text-base font-bold text-white">アクティブ注文・ポジション管理</h2>
-        </div>
-
-        <!-- Order Edit Form -->
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 sm:p-4 mb-3 sm:mb-4 space-y-3">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <span class="text-xs text-slate-400">ステータス</span>
-            <span id="posStatusBadge" class="text-[11px] sm:text-xs bg-amber-950 text-amber-400 border border-amber-800 px-2.5 py-0.5 rounded font-medium">
-              IFD注文発注済み（約定待ち）
-            </span>
+      <!-- Active Orders & Positions Card -->
+      <div class="bg-slate-900 border border-blue-500/30 rounded-xl p-4 shadow-xl relative overflow-hidden glow-blue flex flex-col">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
+            <h2 class="text-sm sm:text-base font-bold text-white">注文・ポジション管理 (IFD-OCO)</h2>
           </div>
-
-          <div class="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label class="text-slate-400 block mb-1">新規買い指値 (円)</label>
-              <input type="number" step="0.001" id="inputBuyPrice" value="158.399" oninput="onBuyOrSellPriceChange()"
-                class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="text-slate-400 block mb-1">決済売り指値 (円)</label>
-              <input type="number" step="0.001" id="inputSellPrice" value="158.599" oninput="onSellPriceDirectChange()"
-                class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-blue-500">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-3 text-xs">
-            <div>
-              <label class="text-slate-400 block mb-1">通貨数 (数量)</label>
-              <input type="number" step="1000" id="inputQty" value="5000" oninput="previewIFD()"
-                class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm font-mono text-white focus:outline-none focus:border-blue-500">
-            </div>
-          </div>
-
-          <div class="bg-slate-900 p-2.5 rounded border border-slate-800 flex justify-between items-center text-xs font-mono">
-            <div>
-              <span class="text-slate-400 block text-[10px]">自動算出 目標利確幅</span>
-              <span class="text-emerald-400 font-bold text-sm" id="previewPipsWidth">+0.200円 （＋20.0銭）</span>
-            </div>
-            <div class="text-right">
-              <span class="text-slate-400 block text-[10px]">想定利益額</span>
-              <span class="text-blue-400 font-bold text-sm" id="previewProfit">+1,000 円</span>
-            </div>
-          </div>
-
-          <button onclick="applyNewOrder()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-3 rounded text-xs transition flex items-center justify-center gap-1.5 shadow">
-            <i class="fa-solid fa-rotate"></i> 注文価格を更新して保存・反映
+          <button onclick="toggleNewOrderForm()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow">
+            <i class="fa-solid fa-plus"></i> 新規追加
           </button>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="space-y-2">
-          <button onclick="simulateExecution()" id="execBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition flex items-center justify-center gap-2 shadow">
-            <i class="fa-solid fa-check-circle"></i> 約定してポジション化
-          </button>
-          
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="recordExecutionTrade()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-2 rounded-lg text-[11px] sm:text-xs transition flex items-center justify-center gap-1 shadow">
-              <i class="fa-solid fa-check"></i> 利確 (約定注文)
-            </button>
-            <button onclick="openModifyModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 px-2 rounded-lg text-[11px] sm:text-xs transition flex items-center justify-center gap-1 shadow">
-              <i class="fa-solid fa-pen-to-square"></i> 利確 (注文変更)
-            </button>
+        <!-- New Order Form (Collapsible) -->
+        <div id="newOrderFormBox" class="hidden bg-slate-950 border border-blue-500/40 rounded-lg p-3 mb-3 space-y-2.5">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+            <span class="text-xs font-bold text-blue-400">新規 IFD-OCO 注文登録</span>
+            <button onclick="toggleNewOrderForm()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
           </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-slate-400 block mb-0.5 text-[10px]">新規買い指値 (円)</label>
+              <input type="number" step="0.001" id="newBuyPrice" oninput="autoCalcNewOrder()"
+                class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 font-mono text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-0.5 text-[10px]">通貨数 (数量)</label>
+              <input type="number" step="1000" id="newQty" value="5000" oninput="previewNewOrder()"
+                class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 font-mono text-white focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="text-emerald-400 block mb-0.5 text-[10px]">利確売り指値 TP (円)</label>
+              <input type="number" step="0.001" id="newTpPrice" oninput="previewNewOrder()"
+                class="w-full bg-slate-900 border border-emerald-800/60 rounded px-2 py-1.5 font-mono text-emerald-300 focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="text-rose-400 block mb-0.5 text-[10px]">損切り逆指値 SL (円・任意)</label>
+              <input type="number" step="0.001" id="newSlPrice" placeholder="例: 158.000" oninput="previewNewOrder()"
+                class="w-full bg-slate-900 border border-rose-800/60 rounded px-2 py-1.5 font-mono text-rose-300 focus:outline-none focus:border-rose-500">
+            </div>
+          </div>
+          <div class="bg-slate-900 p-2 rounded border border-slate-800 flex justify-between items-center text-[11px] font-mono">
+            <div>利確時: <span class="text-emerald-400 font-bold" id="newOrderTpPreview">+1,000円</span></div>
+            <div>損切時: <span class="text-rose-400 font-bold" id="newOrderSlPreview">--</span></div>
+          </div>
+          <button onclick="addNewPosition()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded text-xs transition shadow">
+            この注文をリストに追加する
+          </button>
+        </div>
+
+        <!-- Positions List -->
+        <div id="positionsListContainer" class="space-y-2.5 max-h-[340px] overflow-y-auto custom-scrollbar pr-1">
+          <!-- Dynamically Populated -->
         </div>
       </div>
 
-      <!-- Presetted Trade History Table Window with Manual Add Button -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-lg flex-1 flex flex-col">
+      <!-- Trade History Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex-1 flex flex-col">
         <div class="flex justify-between items-center mb-3">
           <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <i class="fa-solid fa-receipt text-blue-400"></i> 約定・決済履歴 (11月実績)
+            <i class="fa-solid fa-receipt text-blue-400"></i> 約定・決済履歴
           </h3>
           <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400" id="tradeCountBadge">4件完了</span>
+            <span class="text-xs text-slate-400" id="tradeCountBadge">0件完了</span>
             <button onclick="toggleAddTradeForm()" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded transition flex items-center gap-1 shadow">
               <i class="fa-solid fa-plus"></i> 手動追加
             </button>
           </div>
         </div>
 
-        <!-- Manual Add Trade Form Modal / Collapsible Box -->
+        <!-- Manual Add Trade Form -->
         <div id="manualAddFormBox" class="hidden bg-slate-950 border border-blue-500/40 rounded-lg p-3 mb-3 text-xs space-y-2.5 shadow-md">
           <div class="flex justify-between items-center font-bold text-blue-400 border-b border-slate-800 pb-1.5">
             <span><i class="fa-solid fa-pen-to-square"></i> 実績の手動追加</span>
@@ -249,8 +225,8 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="text-slate-400 block mb-0.5 text-[10px]">日付 (例: 11/04)</label>
-              <input type="text" id="manualDate" value="11/04" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-white text-xs">
+              <label class="text-slate-400 block mb-0.5 text-[10px]">日付 (自動で今日)</label>
+              <input type="text" id="manualDate" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-white text-xs">
             </div>
             <div>
               <label class="text-slate-400 block mb-0.5 text-[10px]">通貨数量</label>
@@ -260,10 +236,10 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="text-slate-400 block mb-0.5 text-[10px]">決済価格 (円)</label>
-              <input type="number" id="manualPrice" value="158.399" step="0.001" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-white text-xs">
+              <input type="number" id="manualPrice" step="0.001" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-white text-xs">
             </div>
             <div>
-              <label class="text-slate-400 block mb-0.5 text-[10px]">損益額 (円 - マイナス可)</label>
+              <label class="text-slate-400 block mb-0.5 text-[10px]">損益額 (円・マイナス可)</label>
               <input type="number" id="manualPnl" value="1000" step="1" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-white text-xs">
             </div>
           </div>
@@ -272,116 +248,101 @@
           </button>
         </div>
 
-        <div class="overflow-y-auto max-h-[220px] custom-scrollbar border border-slate-800 rounded-lg">
+        <div class="overflow-y-auto max-h-[240px] custom-scrollbar border border-slate-800 rounded-lg">
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-950 text-slate-400 sticky top-0 border-b border-slate-800">
               <tr>
-                <th class="p-2">決済日時</th>
-                <th class="p-2">区分 / 数量</th>
+                <th class="p-2">決済日</th>
+                <th class="p-2">数量</th>
                 <th class="p-2 text-right">決済価格</th>
-                <th class="p-2 text-right">損益 (スワップ込)</th>
-                <th class="p-2 text-center w-10">操作</th>
+                <th class="p-2 text-right">損益</th>
+                <th class="p-2 text-center w-8">削除</th>
               </tr>
             </thead>
-            <tbody id="tradeHistoryTableBody" class="divide-y divide-slate-800/60 font-mono">
-              <!-- Dynamically Populated -->
-            </tbody>
+            <tbody id="tradeHistoryTableBody" class="divide-y divide-slate-800/60 font-mono"></tbody>
           </table>
         </div>
       </div>
 
     </section>
 
-    <!-- BOTTOM ROW: Monthly Progress & Margin Dashboard (12 cols) -->
+    <!-- BOTTOM ROW: Monthly Progress & Margin Dashboard -->
     <section class="lg:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
 
-      <!-- Card 1: Monthly Goal & Target Management -->
+      <!-- Card 1: Monthly Goal -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-lg">
         <div>
           <div class="flex justify-between items-center mb-2">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">今月の目標・回収進捗管理</span>
             <span class="text-xs text-emerald-400 font-bold font-mono" id="monthlyProgressPercent">0.0%</span>
           </div>
-
-          <div class="flex justify-between items-baseline mb-1">
-            <div class="text-xl sm:text-2xl font-mono font-bold text-white" id="monthlyPnlDisplay">-5,950 <span class="text-xs font-normal text-slate-400">円 (当月累計)</span></div>
-          </div>
-
+          <div class="text-xl sm:text-2xl font-mono font-bold text-white mb-1" id="monthlyPnlDisplay">0 <span class="text-xs font-normal text-slate-400">円</span></div>
           <p class="text-xs text-slate-400 mb-3" id="targetGoalLabel">目標利益設定: +10,000円 / 月</p>
-
           <div class="w-full bg-slate-950 rounded-full h-3 mb-4 overflow-hidden border border-slate-800">
             <div class="bg-gradient-to-r from-blue-500 to-emerald-400 h-3 rounded-full transition-all duration-500" id="monthlyProgressBar" style="width: 0%"></div>
           </div>
-
           <div class="grid grid-cols-2 gap-2 text-xs bg-slate-950 p-2.5 rounded border border-slate-800">
             <div>
               <span class="text-slate-400 block">目標到達までの残額</span>
-              <span class="font-mono font-bold text-amber-400 text-sm" id="remainingGoalAmount">15,950 円</span>
+              <span class="font-mono font-bold text-amber-400 text-sm" id="remainingGoalAmount">0 円</span>
             </div>
             <div>
               <span class="text-slate-400 block">必要利確回数 (+1k換算)</span>
-              <span class="font-mono font-bold text-emerald-400 text-sm" id="remainingTradesNeeded">約 16 回</span>
+              <span class="font-mono font-bold text-emerald-400 text-sm" id="remainingTradesNeeded">0 回</span>
             </div>
           </div>
         </div>
-
         <div class="mt-4 flex gap-2 items-center">
-          <span class="text-xs text-slate-400 shrink-0">月目標設定:</span>
+          <span class="text-xs text-slate-400 shrink-0">月目標:</span>
           <input type="number" id="monthlyGoalInput" value="10000" step="1000"
             class="flex-1 bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-xs font-mono text-white focus:outline-none focus:border-blue-500">
-          <button onclick="updateMonthlyGoal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded transition">
-            更新
-          </button>
+          <button onclick="updateMonthlyGoal()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded transition">更新</button>
         </div>
       </div>
 
-      <!-- Card 2: Margin & Account Status (10x Leverage) with Start Balance Input -->
+      <!-- Card 2: Margin & Account Status -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-lg">
         <div>
           <div class="flex justify-between items-center mb-3">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">証拠金状況 (レバレッジ10倍)</span>
           </div>
-          
-          <div class="text-xl sm:text-2xl font-mono font-bold text-white mb-1" id="currentBalanceDisplay">95,450 <span class="text-xs font-normal text-slate-400">円</span></div>
-          <div class="text-xs text-slate-400 mb-3" id="netProfitDisplay">通算確定損益: <span class="font-mono text-rose-400 font-bold">-5,950円</span></div>
+          <div class="text-xl sm:text-2xl font-mono font-bold text-white mb-1" id="currentBalanceDisplay">101,400 <span class="text-xs font-normal text-slate-400">円</span></div>
+          <div class="text-xs text-slate-400 mb-3" id="netProfitDisplay">通算確定損益: <span class="font-mono font-bold">0円</span></div>
 
-          <!-- Start Balance Edit Input -->
           <div class="bg-slate-950 p-2.5 rounded border border-slate-800 mb-3 text-xs">
             <label class="text-slate-400 block mb-1">スタート・証拠金元本 (円)</label>
             <div class="flex gap-2">
               <input type="number" id="inputStartBalance" value="101400" step="1000"
                 class="flex-1 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-white focus:outline-none focus:border-blue-500">
-              <button onclick="updateStartBalance()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded transition">
-                更新
-              </button>
+              <button onclick="updateStartBalance()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded transition">更新</button>
             </div>
           </div>
 
           <div class="space-y-1.5 border-t border-slate-800 pt-2 text-xs">
             <div class="flex justify-between">
-              <span class="text-slate-400">必要証拠金 (<span id="marginUnitsLabel">5,000</span>通貨 @10倍):</span>
-              <span class="font-mono text-slate-200 font-bold" id="reqMarginDisplay">79,199 円</span>
+              <span class="text-slate-400">必要証拠金 (<span id="marginUnitsLabel">0</span>通貨 @10倍):</span>
+              <span class="font-mono text-slate-200 font-bold" id="reqMarginDisplay">0 円</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-400">発注余力:</span>
-              <span class="font-mono text-emerald-400 font-bold" id="freeMarginDisplay">16,251 円</span>
+              <span class="font-mono text-emerald-400 font-bold" id="freeMarginDisplay">0 円</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-400">実質レバレッジ:</span>
-              <span class="font-mono text-slate-300" id="effectiveLeverageDisplay">8.29 倍</span>
+              <span class="font-mono text-slate-300" id="effectiveLeverageDisplay">0.00 倍</span>
             </div>
           </div>
         </div>
 
         <div class="mt-3 bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between">
-          <span class="text-xs text-slate-400">発注安全性ステータス:</span>
+          <span class="text-xs text-slate-400">安全性ステータス:</span>
           <span class="text-xs font-bold text-emerald-400 flex items-center gap-1" id="marginSafetyBadge">
-            <i class="fa-solid fa-circle-check"></i> 安全圏（発注可能）
+            <i class="fa-solid fa-circle-check"></i> 安全圏
           </span>
         </div>
       </div>
 
-      <!-- Card 3: Account Balance Progress (Native Canvas) -->
+      <!-- Card 3: Account Balance Progress -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-lg flex flex-col">
         <div class="flex justify-between items-center mb-2">
           <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">月次残高・資産推移</span>
@@ -395,28 +356,101 @@
     </section>
   </main>
 
-  <!-- 利確（注文変更）用カスタム金額入力モーダル -->
-  <div id="modifyModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+  <!-- 金額指定決済モーダル -->
+  <div id="settleModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-900 border border-amber-500/50 rounded-xl p-5 w-full max-w-sm shadow-2xl space-y-4">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
         <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
-          <i class="fa-solid fa-pen-to-square"></i> 利確 (注文変更・決済入力)
+          <i class="fa-solid fa-pen-to-square"></i> 金額指定決済
         </h3>
-        <button onclick="closeModifyModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeSettleModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div>
-        <label class="text-xs text-slate-400 block mb-1">確定損益金額 (円) ※マイナス入力可</label>
-        <input type="number" id="modifyPnlInput" value="1000" step="1"
-          class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 font-mono text-emerald-400 font-bold text-base focus:outline-none focus:border-amber-500">
-        <p class="text-[10px] text-slate-500 mt-1">※損切りやスワップ調整等によるマイナス金額も入力可能です。</p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="text-slate-400 block mb-1">決済価格 (円)</label>
+          <input type="number" step="0.001" id="settlePriceInput" oninput="recalcSettlePnl()"
+            class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 font-mono text-white text-sm focus:outline-none focus:border-amber-500">
+        </div>
+        <div>
+          <label class="text-slate-400 block mb-1">確定損益金額 (円・スワップ込、マイナス可)</label>
+          <input type="number" step="1" id="settlePnlInput"
+            class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 font-mono text-emerald-400 font-bold text-base focus:outline-none focus:border-amber-500">
+        </div>
       </div>
       <div class="flex gap-2 pt-2">
-        <button onclick="closeModifyModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded text-xs transition">
-          キャンセル
+        <button onclick="closeSettleModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded text-xs transition">キャンセル</button>
+        <button onclick="confirmCustomSettle()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded text-xs transition shadow">決済を記録する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クラウド同期 & リアルタイムAPI 設定モーダル -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-slate-900 border border-indigo-500/50 rounded-xl p-5 w-full max-w-md shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-bold text-indigo-400 flex items-center gap-2">
+          <i class="fa-solid fa-cloud"></i> クラウド同期 (GitHub Gist) & API設定
+        </h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- GitHub Gist Section -->
+      <div class="space-y-2.5 text-xs bg-slate-950 p-3 rounded-lg border border-slate-800">
+        <div class="font-bold text-slate-200 flex items-center gap-1.5">
+          <i class="fa-brands fa-github text-white"></i> 複数端末データ同期 (GitHub Gist)
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          GitHubのPersonal Access Token（<code class="text-indigo-300">gist</code>権限のみ）を設定すると、PC・スマホ・iPad間で全データを自動同期します。初回保存時にGist IDが自動生成されます。
+        </p>
+        <div>
+          <label class="text-slate-400 block mb-1 text-[10px]">GitHub Personal Access Token (ghp_...)</label>
+          <input type="password" id="inputGhToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+            class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-white text-xs focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="text-slate-400 block mb-1 text-[10px]">Gist ID (2台目以降は1台目で生成されたIDを入力)</label>
+          <input type="text" id="inputGistId" placeholder="初回は空欄のまま保存で自動作成"
+            class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-white text-xs focus:outline-none focus:border-indigo-500">
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="pushToGist(true)" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1.5 rounded text-xs transition">
+            <i class="fa-solid fa-cloud-arrow-up"></i> クラウドへ保存
+          </button>
+          <button onclick="pullFromGist(true)" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-xs transition">
+            <i class="fa-solid fa-cloud-arrow-down"></i> クラウドから読込
+          </button>
+        </div>
+      </div>
+
+      <!-- Realtime Rate API Section -->
+      <div class="space-y-2 text-xs bg-slate-950 p-3 rounded-lg border border-slate-800">
+        <div class="font-bold text-slate-200 flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt text-amber-400"></i> リアルタイム為替API (Twelve Data)
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Twelve Dataの無料APIキー（1日800回無料）を設定すると、1分おきに本物の市場レートを自動取得します。
+        </p>
+        <div>
+          <label class="text-slate-400 block mb-1 text-[10px]">Twelve Data API Key (任意)</label>
+          <input type="password" id="inputTwelveApiKey" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-white text-xs focus:outline-none focus:border-amber-500">
+        </div>
+      </div>
+
+      <!-- Data Backup Section -->
+      <div class="flex gap-2 text-xs">
+        <button onclick="exportJsonData()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-1.5 rounded border border-slate-700 transition">
+          <i class="fa-solid fa-download"></i> JSON書き出し
         </button>
-        <button onclick="submitModifyTrade()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded text-xs transition shadow">
-          この金額で決済を記録する
-        </button>
+        <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-1.5 rounded border border-slate-700 transition text-center cursor-pointer">
+          <i class="fa-solid fa-upload"></i> JSON取込
+          <input type="file" accept=".json" onchange="importJsonData(event)" class="hidden">
+        </label>
+      </div>
+
+      <div class="flex gap-2 pt-2 border-t border-slate-800">
+        <button onclick="closeSettingsModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded text-xs transition">閉じる</button>
+        <button onclick="saveSettings()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded text-xs transition shadow">設定を保存する</button>
       </div>
     </div>
   </div>
@@ -429,39 +463,62 @@
       { date: '10/26', type: 'USD/JPY ミニ売決済', qty: 5000, price: 156.925, pnl: -7625, swap: 275 }
     ];
 
+    // State
     let startBalance = parseFloat(localStorage.getItem('fx_start_balance')) || 101400;
     let monthlyGoal = parseFloat(localStorage.getItem('fx_monthly_goal')) || 10000;
     let tradeHistoryList = JSON.parse(localStorage.getItem('fx_trade_list')) || PRESET_TRADES;
+    let positionsList = JSON.parse(localStorage.getItem('fx_positions_list')) || [];
 
-    let activeBuyPrice = parseFloat(localStorage.getItem('fx_active_buy_price')) || 158.399;
-    let activeSellPrice = parseFloat(localStorage.getItem('fx_active_sell_price')) || 158.599;
-    let activeQty = parseInt(localStorage.getItem('fx_active_qty')) || 5000;
+    // 後方互換：旧バージョンの単一注文データがあれば自動移行
+    if (positionsList.length === 0 && localStorage.getItem('fx_active_buy_price')) {
+      positionsList.push({
+        id: Date.now(),
+        status: 'pending',
+        buyPrice: parseFloat(localStorage.getItem('fx_active_buy_price')),
+        tpPrice: parseFloat(localStorage.getItem('fx_active_sell_price')) || (parseFloat(localStorage.getItem('fx_active_buy_price')) + 0.20),
+        slPrice: null,
+        qty: parseInt(localStorage.getItem('fx_active_qty')) || 5000
+      });
+    }
 
-    let currentUsdJpy = 158.104; // チャート本家の現在の正確な水準に同期
-    let currentTimeframe = '15'; 
+    let currentUsdJpy = parseFloat(localStorage.getItem('fx_current_rate')) || 158.990;
+    let currentTimeframe = '15';
     let tvWidget = null;
+    let settlingPositionId = null;
 
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('inputBuyPrice').value = activeBuyPrice;
-      document.getElementById('inputSellPrice').value = activeSellPrice;
-      document.getElementById('inputQty').value = activeQty;
+    // Cloud & API Settings
+    let ghToken = localStorage.getItem('fx_gh_token') || '';
+    let gistId = localStorage.getItem('fx_gist_id') || '';
+    let twelveApiKey = localStorage.getItem('fx_twelve_key') || '';
+
+    function getTodayMMDD() {
+      const now = new Date();
+      return `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('inputStartBalance').value = startBalance;
       document.getElementById('monthlyGoalInput').value = monthlyGoal;
+      document.getElementById('headerRateInput').value = currentUsdJpy.toFixed(3);
 
       initTradingViewWidget();
+      updateCloudStatusUI();
+
+      // Gist設定があれば起動時にクラウドから最新データを自動取得
+      if (ghToken && gistId) {
+        await pullFromGist(false);
+      }
+
       updateDashboard();
-      previewIFD();
-      
-      // 高精度リアルタイム為替フィードの取得開始
-      fetchRealForexRate();
-      setInterval(fetchRealForexRate, 6000);
+      fetchRealtimeRate(false);
+      setInterval(() => fetchRealtimeRate(false), 60000); // 1分ごとに自動更新
     });
 
+    // ================= TradingView =================
     function initTradingViewWidget() {
       const container = document.getElementById('tradingview_chart_container');
       if (!container) return;
       container.innerHTML = '';
-
       if (typeof TradingView !== 'undefined') {
         tvWidget = new TradingView.widget({
           "autosize": true,
@@ -485,272 +542,503 @@
       currentTimeframe = tf;
       ['15', '60', 'D'].forEach(t => {
         const btn = document.getElementById(`tf-${t}`);
-        if (btn) {
-          btn.className = (t === tf) ? "px-2.5 py-1 rounded bg-blue-600 text-white transition" : "px-2.5 py-1 text-slate-400 hover:text-white transition";
-        }
+        if (btn) btn.className = (t === tf) ? "px-2.5 py-1 rounded bg-blue-600 text-white transition" : "px-2.5 py-1 text-slate-400 hover:text-white transition";
       });
       initTradingViewWidget();
     }
 
-    // トラッカー（差分・損益）のライブ再計算ロジック
-    function updateOrderTrackerDisplay() {
-      const bPrice = parseFloat(document.getElementById('inputBuyPrice').value) || activeBuyPrice;
-      const sPrice = parseFloat(document.getElementById('inputSellPrice').value) || activeSellPrice;
-      const qty = parseInt(document.getElementById('inputQty').value) || activeQty;
+    // ================= Realtime Rate =================
+    async function fetchRealtimeRate(showFeedback = false) {
+      try {
+        let fetchedRate = null;
+        if (twelveApiKey) {
+          const res = await fetch(`https://api.twelvedata.com/price?symbol=USD/JPY&apikey=${twelveApiKey}`);
+          const data = await res.json();
+          if (data && data.price) fetchedRate = parseFloat(parseFloat(data.price).toFixed(3));
+        } else {
+          // APIキー未設定時のフォールバック（無料フィード）
+          const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json');
+          const data = await res.json();
+          if (data && data.usd && data.usd.jpy) fetchedRate = parseFloat(data.usd.jpy.toFixed(3));
+        }
 
-      document.getElementById('trackerBuy').textContent = bPrice.toFixed(3);
-      document.getElementById('trackerSell').textContent = sPrice.toFixed(3);
-      
-      // 指値との差: 「現在値 - 買い指値」
-      const diff = parseFloat((currentUsdJpy - bPrice).toFixed(3));
-      const diffStr = (diff >= 0 ? '+' : '') + diff.toFixed(3) + '円';
-      const diffEl = document.getElementById('trackerDiffVal');
-      diffEl.textContent = diffStr;
-      diffEl.className = diff >= 0 ? 'text-emerald-400 font-bold font-mono' : 'text-amber-400 font-bold font-mono';
-
-      // 損益換算: 「(現在値 - 買い指値) * 数量」
-      const pnlVal = Math.round(qty * diff);
-      const pnlStr = (pnlVal >= 0 ? '+' : '') + pnlVal.toLocaleString() + ' 円';
-      const pnlEl = document.getElementById('trackerPnlVal');
-      pnlEl.textContent = pnlStr;
-      pnlEl.className = pnlVal >= 0 ? 'text-emerald-400 font-bold font-mono' : 'text-rose-400 font-bold font-mono';
-    }
-
-    function onBuyOrSellPriceChange() {
-      const bPrice = parseFloat(document.getElementById('inputBuyPrice').value) || 0;
-      const sPrice = parseFloat((bPrice + 0.20).toFixed(3));
-      document.getElementById('inputSellPrice').value = sPrice;
-      previewIFD();
-      updateOrderTrackerDisplay();
-    }
-
-    function onSellPriceDirectChange() {
-      previewIFD();
-      updateOrderTrackerDisplay();
-    }
-
-    function previewIFD() {
-      const bPrice = parseFloat(document.getElementById('inputBuyPrice').value) || 0;
-      const sPrice = parseFloat(document.getElementById('inputSellPrice').value) || 0;
-      const qty = parseInt(document.getElementById('inputQty').value) || 5000;
-
-      const pipsDiff = parseFloat((sPrice - bPrice).toFixed(3));
-      const pipsDisplay = (pipsDiff >= 0 ? '+' : '') + (pipsDiff * 100).toFixed(1) + '銭';
-      const profitAmt = Math.round(qty * pipsDiff);
-
-      document.getElementById('previewPipsWidth').textContent = `${pipsDiff >= 0 ? '+' : ''}${pipsDiff.toFixed(3)}円 （${pipsDisplay}）`;
-      document.getElementById('previewProfit').textContent = `${profitAmt >= 0 ? '+' : ''}${profitAmt.toLocaleString()} 円`;
-    }
-
-    function applyNewOrder() {
-      const bPrice = parseFloat(document.getElementById('inputBuyPrice').value);
-      const sPrice = parseFloat(document.getElementById('inputSellPrice').value);
-      const qty = parseInt(document.getElementById('inputQty').value);
-
-      if (isNaN(bPrice) || isNaN(sPrice) || isNaN(qty)) {
-        alert('有効な数値を入力してください。');
-        return;
+        if (fetchedRate) {
+          currentUsdJpy = fetchedRate;
+          localStorage.setItem('fx_current_rate', currentUsdJpy);
+          document.getElementById('headerRateInput').value = currentUsdJpy.toFixed(3);
+          const now = new Date();
+          document.getElementById('rateUpdatedTime').textContent = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+          updateDashboard(false); // レート更新だけではGistへPushしない
+        } else if (showFeedback) {
+          alert('レート取得に失敗しました。Twelve Data APIキーを確認してください。');
+        }
+      } catch (e) {
+        if (showFeedback) alert('通信エラーによりレートを取得できませんでした。');
       }
-
-      activeBuyPrice = bPrice;
-      activeSellPrice = sPrice;
-      activeQty = qty;
-
-      localStorage.setItem('fx_active_buy_price', activeBuyPrice);
-      localStorage.setItem('fx_active_sell_price', activeSellPrice);
-      localStorage.setItem('fx_active_qty', activeQty);
-
-      updateDashboard();
-      alert('アクティブ注文を更新し、監視トラッカーに反映しました！');
     }
 
-    function recordExecutionTrade() {
-      const bPrice = activeBuyPrice;
-      const sPrice = activeSellPrice;
-      const qty = activeQty;
-      const pnlAmount = Math.round(qty * (sPrice - bPrice));
-
-      const now = new Date();
-      const dateStr = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
-
-      tradeHistoryList.push({
-        date: dateStr,
-        type: 'USD/JPY ミニ売決済',
-        qty: qty,
-        price: sPrice,
-        pnl: pnlAmount,
-        swap: 0
-      });
-
-      updateDashboard();
-      alert(`利確（約定注文）を記録しました！ 損益: +${pnlAmount.toLocaleString()}円`);
-    }
-
-    function openModifyModal() {
-      const pipsDiff = activeSellPrice - activeBuyPrice;
-      const defaultPnl = Math.round(activeQty * pipsDiff);
-      document.getElementById('modifyPnlInput').value = defaultPnl;
-      document.getElementById('modifyModal').classList.remove('hidden');
-    }
-
-    function closeModifyModal() {
-      document.getElementById('modifyModal').classList.add('hidden');
-    }
-
-    function submitModifyTrade() {
-      const pnlAmount = parseFloat(document.getElementById('modifyPnlInput').value);
-      if (isNaN(pnlAmount)) {
-        alert('有効な金額を入力してください。');
-        return;
+    function onHeaderRateManualChange() {
+      const val = parseFloat(document.getElementById('headerRateInput').value);
+      if (!isNaN(val) && val > 0) {
+        currentUsdJpy = val;
+        localStorage.setItem('fx_current_rate', currentUsdJpy);
+        document.getElementById('rateUpdatedTime').textContent = '手動同期';
+        updateDashboard(false);
       }
-
-      const now = new Date();
-      const dateStr = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
-
-      tradeHistoryList.push({
-        date: dateStr,
-        type: 'USD/JPY ミニ売決済（変更）',
-        qty: activeQty,
-        price: activeSellPrice,
-        pnl: pnlAmount,
-        swap: 0
-      });
-
-      closeModifyModal();
-      updateDashboard();
-      alert(`利確（注文変更）による決済実績を記録しました！ 損益: ${pnlAmount >= 0 ? '+' : ''}${pnlAmount.toLocaleString()}円`);
     }
 
-    function toggleAddTradeForm() {
-      const box = document.getElementById('manualAddFormBox');
+    // ================= Multi-Position & OCO =================
+    function toggleNewOrderForm() {
+      const box = document.getElementById('newOrderFormBox');
       box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('newBuyPrice').value = currentUsdJpy.toFixed(3);
+        document.getElementById('newTpPrice').value = (currentUsdJpy + 0.20).toFixed(3);
+        document.getElementById('newSlPrice').value = '';
+        previewNewOrder();
+      }
     }
 
-    function submitManualTrade() {
-      const date = document.getElementById('manualDate').value.trim() || '11/04';
-      const qty = parseInt(document.getElementById('manualQty').value) || 5000;
-      const price = parseFloat(document.getElementById('manualPrice').value) || currentUsdJpy;
-      const pnl = parseFloat(document.getElementById('manualPnl').value) || 0;
+    function autoCalcNewOrder() {
+      const b = parseFloat(document.getElementById('newBuyPrice').value) || 0;
+      document.getElementById('newTpPrice').value = (b + 0.20).toFixed(3);
+      previewNewOrder();
+    }
+
+    function previewNewOrder() {
+      const b = parseFloat(document.getElementById('newBuyPrice').value) || 0;
+      const tp = parseFloat(document.getElementById('newTpPrice').value) || 0;
+      const sl = parseFloat(document.getElementById('newSlPrice').value);
+      const qty = parseInt(document.getElementById('newQty').value) || 0;
+
+      const tpProfit = Math.round(qty * (tp - b));
+      document.getElementById('newOrderTpPreview').textContent = `${tpProfit >= 0 ? '+' : ''}${tpProfit.toLocaleString()}円`;
+
+      if (!isNaN(sl) && sl > 0) {
+        const slLoss = Math.round(qty * (sl - b));
+        document.getElementById('newOrderSlPreview').textContent = `${slLoss >= 0 ? '+' : ''}${slLoss.toLocaleString()}円`;
+      } else {
+        document.getElementById('newOrderSlPreview').textContent = '未設定';
+      }
+    }
+
+    function addNewPosition() {
+      const buyPrice = parseFloat(document.getElementById('newBuyPrice').value);
+      const tpPrice = parseFloat(document.getElementById('newTpPrice').value);
+      const slVal = document.getElementById('newSlPrice').value;
+      const slPrice = slVal ? parseFloat(slVal) : null;
+      const qty = parseInt(document.getElementById('newQty').value);
+
+      if (isNaN(buyPrice) || isNaN(tpPrice) || isNaN(qty) || qty <= 0) {
+        alert('買指値・利確指値・通貨数を正しく入力してください。');
+        return;
+      }
+
+      positionsList.push({
+        id: Date.now(),
+        status: 'pending',
+        buyPrice,
+        tpPrice,
+        slPrice,
+        qty
+      });
+
+      toggleNewOrderForm();
+      updateDashboard(true);
+    }
+
+    function executePosition(id) {
+      const pos = positionsList.find(p => p.id === id);
+      if (pos) {
+        pos.status = 'open';
+        updateDashboard(true);
+      }
+    }
+
+    function settlePositionAt(id, mode) {
+      const idx = positionsList.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const pos = positionsList[idx];
+
+      let settlePrice = mode === 'tp' ? pos.tpPrice : pos.slPrice;
+      if (!settlePrice) {
+        alert('逆指値(SL)が設定されていません。「変更決済」から金額を入力してください。');
+        return;
+      }
+
+      const pnl = Math.round(pos.qty * (settlePrice - pos.buyPrice));
+      const label = mode === 'tp' ? '利確決済(TP)' : '損切決済(SL)';
+      if (!confirm(`${label}を記録しますか？\n価格: ${settlePrice.toFixed(3)}円 / 損益: ${pnl >= 0 ? '+' : ''}${pnl.toLocaleString()}円`)) return;
 
       tradeHistoryList.push({
-        date: date,
-        type: 'USD/JPY ミニ売決済',
-        qty: qty,
+        date: getTodayMMDD(),
+        type: `USD/JPY ${label}`,
+        qty: pos.qty,
+        price: settlePrice,
+        pnl: pnl,
+        swap: 0
+      });
+
+      positionsList.splice(idx, 1);
+      updateDashboard(true);
+    }
+
+    function openSettleModal(id) {
+      const pos = positionsList.find(p => p.id === id);
+      if (!pos) return;
+      settlingPositionId = id;
+      document.getElementById('settlePriceInput').value = currentUsdJpy.toFixed(3);
+      recalcSettlePnl();
+      document.getElementById('settleModal').classList.remove('hidden');
+    }
+
+    function recalcSettlePnl() {
+      const pos = positionsList.find(p => p.id === settlingPositionId);
+      if (!pos) return;
+      const price = parseFloat(document.getElementById('settlePriceInput').value) || 0;
+      document.getElementById('settlePnlInput').value = Math.round(pos.qty * (price - pos.buyPrice));
+    }
+
+    function closeSettleModal() {
+      document.getElementById('settleModal').classList.add('hidden');
+      settlingPositionId = null;
+    }
+
+    function confirmCustomSettle() {
+      const idx = positionsList.findIndex(p => p.id === settlingPositionId);
+      if (idx === -1) return;
+      const pos = positionsList[idx];
+      const price = parseFloat(document.getElementById('settlePriceInput').value) || currentUsdJpy;
+      const pnl = parseFloat(document.getElementById('settlePnlInput').value);
+
+      if (isNaN(pnl)) { alert('有効な損益額を入力してください。'); return; }
+
+      tradeHistoryList.push({
+        date: getTodayMMDD(),
+        type: 'USD/JPY 変更決済',
+        qty: pos.qty,
         price: price,
         pnl: pnl,
         swap: 0
       });
 
-      localStorage.setItem('fx_trade_list', JSON.stringify(tradeHistoryList));
-      updateDashboard();
+      positionsList.splice(idx, 1);
+      closeSettleModal();
+      updateDashboard(true);
+    }
+
+    function deletePosition(id) {
+      if (confirm('この注文・ポジションをリストから削除しますか？（履歴には残りません）')) {
+        positionsList = positionsList.filter(p => p.id !== id);
+        updateDashboard(true);
+      }
+    }
+
+    function renderPositionsList() {
+      const container = document.getElementById('positionsListContainer');
+      container.innerHTML = '';
+
+      if (positionsList.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-slate-500 py-6 bg-slate-950 rounded-lg border border-slate-800/80">アクティブな注文・ポジションはありません。<br>右上の「＋新規追加」から登録してください。</div>`;
+        return;
+      }
+
+      positionsList.forEach(pos => {
+        const isOpen = pos.status === 'open';
+        const diff = parseFloat((currentUsdJpy - pos.buyPrice).toFixed(3));
+        const livePnl = Math.round(pos.qty * diff);
+        const tpPnl = Math.round(pos.qty * (pos.tpPrice - pos.buyPrice));
+        const slPnl = pos.slPrice ? Math.round(pos.qty * (pos.slPrice - pos.buyPrice)) : null;
+
+        const card = document.createElement('div');
+        card.className = `bg-slate-950 border ${isOpen ? 'border-emerald-500/40' : 'border-amber-500/30'} rounded-lg p-3 space-y-2 text-xs`;
+        card.innerHTML = `
+          <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isOpen ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-amber-950 text-amber-400 border border-amber-800'}">
+              ${isOpen ? '保有中' : '約定待ち'} / ${pos.qty.toLocaleString()}通貨
+            </span>
+            <div class="flex items-center gap-2 font-mono">
+              <span class="${livePnl >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">
+                ${isOpen ? '評価:' : '乖離:'} ${livePnl >= 0 ? '+' : ''}${livePnl.toLocaleString()}円
+              </span>
+              <button onclick="deletePosition(${pos.id})" class="text-slate-500 hover:text-rose-400" title="削除"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px] bg-slate-900/80 p-2 rounded border border-slate-800/60">
+            <div>
+              <span class="text-slate-500 block text-[9px]">買指値/建値</span>
+              <span class="text-white font-bold">${pos.buyPrice.toFixed(3)}</span>
+            </div>
+            <div>
+              <span class="text-emerald-500/80 block text-[9px]">利確 TP (+${tpPnl.toLocaleString()})</span>
+              <span class="text-emerald-400 font-bold">${pos.tpPrice.toFixed(3)}</span>
+            </div>
+            <div>
+              <span class="text-rose-500/80 block text-[9px]">損切 SL ${slPnl !== null ? '(' + slPnl.toLocaleString() + ')' : ''}</span>
+              <span class="text-rose-400 font-bold">${pos.slPrice ? pos.slPrice.toFixed(3) : '未設定'}</span>
+            </div>
+          </div>
+
+          <div class="flex gap-1.5 pt-0.5">
+            ${!isOpen ? `
+              <button onclick="executePosition(${pos.id})" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 rounded text-[11px] transition">
+                <i class="fa-solid fa-check-circle"></i> 約定化
+              </button>
+            ` : `
+              <button onclick="settlePositionAt(${pos.id}, 'tp')" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-1.5 rounded text-[11px] transition">
+                利確(TP)
+              </button>
+              ${pos.slPrice ? `
+                <button onclick="settlePositionAt(${pos.id}, 'sl')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-1.5 rounded text-[11px] transition">
+                  損切(SL)
+                </button>
+              ` : ''}
+            `}
+            <button onclick="openSettleModal(${pos.id})" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 rounded text-[11px] transition">
+              変更決済
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // ================= Trade History (Today Default) =================
+    function toggleAddTradeForm() {
+      const box = document.getElementById('manualAddFormBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        // 毎回必ず「今日の日付」と「現在のレート」を自動セット
+        document.getElementById('manualDate').value = getTodayMMDD();
+        document.getElementById('manualPrice').value = currentUsdJpy.toFixed(3);
+      }
+    }
+
+    function submitManualTrade() {
+      const date = document.getElementById('manualDate').value.trim() || getTodayMMDD();
+      const qty = parseInt(document.getElementById('manualQty').value) || 5000;
+      const price = parseFloat(document.getElementById('manualPrice').value) || currentUsdJpy;
+      const pnl = parseFloat(document.getElementById('manualPnl').value) || 0;
+
+      tradeHistoryList.push({ date, type: 'USD/JPY 手動追加', qty, price, pnl, swap: 0 });
       toggleAddTradeForm();
-      alert('トレード実績を手動で追加しました！');
+      updateDashboard(true);
     }
 
     function deleteTrade(index) {
       if (confirm('この履歴を削除しますか？')) {
         tradeHistoryList.splice(index, 1);
-        localStorage.setItem('fx_trade_list', JSON.stringify(tradeHistoryList));
-        updateDashboard();
+        updateDashboard(true);
       }
     }
 
+    // ================= Cloud Sync (GitHub Gist) =================
+    function openSettingsModal() {
+      document.getElementById('inputGhToken').value = ghToken;
+      document.getElementById('inputGistId').value = gistId;
+      document.getElementById('inputTwelveApiKey').value = twelveApiKey;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      ghToken = document.getElementById('inputGhToken').value.trim();
+      gistId = document.getElementById('inputGistId').value.trim();
+      twelveApiKey = document.getElementById('inputTwelveApiKey').value.trim();
+
+      localStorage.setItem('fx_gh_token', ghToken);
+      localStorage.setItem('fx_gist_id', gistId);
+      localStorage.setItem('fx_twelve_key', twelveApiKey);
+
+      updateCloudStatusUI();
+      closeSettingsModal();
+      if (twelveApiKey) fetchRealtimeRate(false);
+      alert('設定を保存しました！');
+    }
+
+    function updateCloudStatusUI() {
+      const label = document.getElementById('cloudStatusLabel');
+      const pullBtn = document.getElementById('manualPullBtn');
+      if (ghToken && gistId) {
+        label.textContent = 'Gist同期ON';
+        pullBtn.classList.remove('hidden');
+      } else if (ghToken) {
+        label.textContent = 'Gist未作成';
+        pullBtn.classList.add('hidden');
+      } else {
+        label.textContent = '同期・API設定';
+        pullBtn.classList.add('hidden');
+      }
+    }
+
+    async function pushToGist(showAlert = false) {
+      if (!ghToken) {
+        if (showAlert) alert('先にGitHub Personal Access Tokenを入力してください。');
+        return;
+      }
+
+      const payload = {
+        startBalance,
+        monthlyGoal,
+        tradeHistoryList,
+        positionsList,
+        updatedAt: new Date().toISOString()
+      };
+
+      const body = {
+        description: 'FX Recovery & Trade Manager Sync Data',
+        public: false,
+        files: {
+          'fx_dashboard_data.json': { content: JSON.stringify(payload, null, 2) }
+        }
+      };
+
+      try {
+        const url = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+        const method = gistId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Authorization': `token ${ghToken}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!res.ok) throw new Error('Gist保存エラー');
+        const data = await res.json();
+        if (!gistId && data.id) {
+          gistId = data.id;
+          localStorage.setItem('fx_gist_id', gistId);
+          document.getElementById('inputGistId').value = gistId;
+          updateCloudStatusUI();
+        }
+        if (showAlert) alert(`クラウド保存が完了しました！\nGist ID: ${gistId}\n※2台目の端末にはこのGist IDを入力してください。`);
+      } catch (e) {
+        if (showAlert) alert('クラウド保存に失敗しました。Tokenの権限（gist）を確認してください。');
+      }
+    }
+
+    async function pullFromGist(showAlert = false) {
+      if (!ghToken || !gistId) {
+        if (showAlert) alert('TokenとGist IDの両方を設定してください。');
+        return;
+      }
+
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers: {
+            'Authorization': `token ${ghToken}`,
+            'Accept': 'application/vnd.github.v3+json'
+          }
+        });
+        if (!res.ok) throw new Error('Gist読込エラー');
+        const data = await res.json();
+        const fileContent = data.files['fx_dashboard_data.json']?.content;
+        if (fileContent) {
+          const parsed = JSON.parse(fileContent);
+          if (parsed.startBalance) startBalance = parsed.startBalance;
+          if (parsed.monthlyGoal) monthlyGoal = parsed.monthlyGoal;
+          if (Array.isArray(parsed.tradeHistoryList)) tradeHistoryList = parsed.tradeHistoryList;
+          if (Array.isArray(parsed.positionsList)) positionsList = parsed.positionsList;
+
+          document.getElementById('inputStartBalance').value = startBalance;
+          document.getElementById('monthlyGoalInput').value = monthlyGoal;
+          updateDashboard(false);
+          if (showAlert) alert('クラウドから最新データを読み込みました！');
+        }
+      } catch (e) {
+        if (showAlert) alert('クラウドからの読み込みに失敗しました。TokenとGist IDを確認してください。');
+      }
+    }
+
+    function exportJsonData() {
+      const payload = { startBalance, monthlyGoal, tradeHistoryList, positionsList };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fx_dashboard_backup_${getTodayMMDD().replace('/', '')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.startBalance) startBalance = parsed.startBalance;
+          if (parsed.monthlyGoal) monthlyGoal = parsed.monthlyGoal;
+          if (Array.isArray(parsed.tradeHistoryList)) tradeHistoryList = parsed.tradeHistoryList;
+          if (Array.isArray(parsed.positionsList)) positionsList = parsed.positionsList;
+          document.getElementById('inputStartBalance').value = startBalance;
+          document.getElementById('monthlyGoalInput').value = monthlyGoal;
+          updateDashboard(true);
+          alert('バックアップデータを復元しました！');
+        } catch (err) {
+          alert('JSONファイルの形式が正しくありません。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ================= Dashboard Core =================
     function updateStartBalance() {
       const val = parseFloat(document.getElementById('inputStartBalance').value);
       if (!isNaN(val) && val > 0) {
         startBalance = val;
-        localStorage.setItem('fx_start_balance', startBalance);
-        updateDashboard();
-        alert(`スタート・証拠金元本を ${startBalance.toLocaleString()}円 に更新しました！`);
-      } else {
-        alert('有効な金額を入力してください。');
+        updateDashboard(true);
       }
     }
 
     function updateMonthlyGoal() {
-      const input = document.getElementById('monthlyGoalInput');
-      const val = parseFloat(input.value);
+      const val = parseFloat(document.getElementById('monthlyGoalInput').value);
       if (!isNaN(val) && val > 0) {
         monthlyGoal = val;
-        localStorage.setItem('fx_monthly_goal', monthlyGoal);
-        updateDashboard();
+        updateDashboard(true);
       }
     }
 
-    function renderMiniBalanceChart() {
-      const canvas = document.getElementById('miniBalanceCanvas');
-      if (!canvas) return;
-
-      const parent = canvas.parentElement;
-      canvas.width = parent.clientWidth;
-      canvas.height = parent.clientHeight;
-
-      const ctx = canvas.getContext('2d');
-      const width = canvas.width;
-      const height = canvas.height;
-
-      ctx.clearRect(0, 0, width, height);
-
-      let accum = startBalance;
-      const points = [startBalance, ...tradeHistoryList.map(t => { accum += t.pnl + (t.swap || 0); return accum; })];
-
-      const minB = Math.min(...points) - 1000;
-      const maxB = Math.max(...points, startBalance + monthlyGoal) + 1000;
-      const range = maxB - minB || 1;
-
-      const getX = (i) => (i / (points.length - 1 || 1)) * (width - 30) + 15;
-      const getY = (val) => height - 15 - ((val - minB) / range) * (height - 30);
-
-      const yTarget = getY(startBalance + monthlyGoal);
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(0, yTarget); ctx.lineTo(width, yTarget); ctx.stroke(); ctx.setLineDash([]);
-
-      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.beginPath();
-      points.forEach((val, i) => {
-        const x = getX(i); const y = getY(val);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      points.forEach((val, i) => {
-        const x = getX(i); const y = getY(val);
-        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-      });
-    }
-
-    // 複数の無料為替APIを自動フォールバックして正確な現在値を取得するフェッチ関数
-    async function fetchRealForexRate() {
-      try {
-        // 例: 信頼性の高い為替レートJSONフィード
-        const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
-        const data = await res.json();
-        if (data && data.rates && data.rates.JPY) {
-          currentUsdJpy = parseFloat(data.rates.JPY.toFixed(3));
-          document.getElementById('headerUsdJpy').textContent = currentUsdJpy.toFixed(3);
-          updateDashboard();
-        }
-      } catch (err) {
-        // フォールバックとして直近の現実的な水準（158.100付近）で微小変動
-        currentUsdJpy = parseFloat((158.104 + (Math.random() - 0.5) * 0.02).toFixed(3));
-        document.getElementById('headerUsdJpy').textContent = currentUsdJpy.toFixed(3);
-        updateDashboard();
-      }
-    }
-
-    function updateDashboard() {
+    function updateDashboard(syncToCloud = false) {
       const netMonthlyPnl = tradeHistoryList.reduce((acc, t) => acc + t.pnl + (t.swap || 0), 0);
       const currentBalance = startBalance + netMonthlyPnl;
 
+      // Multi-Position Totals
+      const totalUnits = positionsList.reduce((acc, p) => acc + p.qty, 0);
+      const openPositions = positionsList.filter(p => p.status === 'open');
+      const openUnits = openPositions.reduce((acc, p) => acc + p.qty, 0);
+      const totalOpenPnl = openPositions.reduce((acc, p) => acc + Math.round(p.qty * (currentUsdJpy - p.buyPrice)), 0);
+
+      // Update Tracker Bar
+      document.getElementById('trackerCountSummary').textContent = `${positionsList.length}件 (${totalUnits.toLocaleString()}通貨)`;
+      if (openUnits > 0) {
+        const weightedSum = openPositions.reduce((acc, p) => acc + (p.buyPrice * p.qty), 0);
+        document.getElementById('trackerAvgEntry').textContent = `保有平均: ${(weightedSum / openUnits).toFixed(3)}円`;
+      } else {
+        document.getElementById('trackerAvgEntry').textContent = '保有ポジションなし';
+      }
+      const pnlEl = document.getElementById('trackerTotalPnl');
+      pnlEl.textContent = `${totalOpenPnl >= 0 ? '+' : ''}${totalOpenPnl.toLocaleString()} 円`;
+      pnlEl.className = `font-bold text-base sm:text-lg ${totalOpenPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      // Balance & Progress
       document.getElementById('currentBalanceDisplay').innerHTML = `${currentBalance.toLocaleString()} <span class="text-xs font-normal text-slate-400">円</span>`;
       document.getElementById('netProfitDisplay').innerHTML = `通算確定損益: <span class="font-mono ${netMonthlyPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${netMonthlyPnl >= 0 ? '+' : ''}${netMonthlyPnl.toLocaleString()}円</span>`;
       document.getElementById('baseBalanceLabel').textContent = `基準: ${startBalance.toLocaleString()}円`;
 
-      document.getElementById('monthlyPnlDisplay').innerHTML = `${netMonthlyPnl >= 0 ? '+' : ''}${netMonthlyPnl.toLocaleString()} <span class="text-xs font-normal text-slate-400">円 (当月累計)</span>`;
+      document.getElementById('monthlyPnlDisplay').innerHTML = `${netMonthlyPnl >= 0 ? '+' : ''}${netMonthlyPnl.toLocaleString()} <span class="text-xs font-normal text-slate-400">円</span>`;
       document.getElementById('targetGoalLabel').textContent = `目標利益設定: +${monthlyGoal.toLocaleString()}円 / 月`;
 
       const remainingGoal = monthlyGoal - netMonthlyPnl;
-      const progressPercent = Math.min(100, Math.max(0, ((monthlyGoal - remainingGoal) / monthlyGoal) * 100));
-
+      const progressPercent = Math.min(100, Math.max(0, (netMonthlyPnl / monthlyGoal) * 100));
       document.getElementById('monthlyProgressPercent').textContent = `${progressPercent.toFixed(1)}%`;
       document.getElementById('monthlyProgressBar').style.width = `${progressPercent}%`;
 
@@ -761,26 +1049,43 @@
       } else {
         document.getElementById('remainingGoalAmount').className = "font-mono font-bold text-amber-400 text-sm";
         document.getElementById('remainingGoalAmount').textContent = `${remainingGoal.toLocaleString()} 円`;
-        const tradesNeeded = Math.ceil(remainingGoal / 1000);
-        document.getElementById('remainingTradesNeeded').textContent = `約 ${tradesNeeded} 回`;
+        document.getElementById('remainingTradesNeeded').textContent = `約 ${Math.ceil(remainingGoal / 1000)} 回`;
       }
 
-      document.getElementById('marginUnitsLabel').textContent = activeQty.toLocaleString();
-      const reqMargin = Math.round((activeQty * currentUsdJpy) / 10);
+      // Margin Calculation (All Active Orders/Positions)
+      document.getElementById('marginUnitsLabel').textContent = totalUnits.toLocaleString();
+      const reqMargin = Math.round((totalUnits * currentUsdJpy) / 10);
       const freeMargin = currentBalance - reqMargin;
-      const effectiveLeverage = ((activeQty * currentUsdJpy) / currentBalance).toFixed(2);
+      const effectiveLeverage = currentBalance > 0 ? ((totalUnits * currentUsdJpy) / currentBalance).toFixed(2) : '0.00';
 
       document.getElementById('reqMarginDisplay').textContent = `${reqMargin.toLocaleString()} 円`;
       document.getElementById('freeMarginDisplay').textContent = `${freeMargin.toLocaleString()} 円`;
+      document.getElementById('freeMarginDisplay').className = `font-mono font-bold ${freeMargin >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       document.getElementById('effectiveLeverageDisplay').textContent = `${effectiveLeverage} 倍`;
 
+      const safetyBadge = document.getElementById('marginSafetyBadge');
+      if (freeMargin < 0) {
+        safetyBadge.className = "text-xs font-bold text-rose-400 flex items-center gap-1";
+        safetyBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> 余力不足`;
+      } else {
+        safetyBadge.className = "text-xs font-bold text-emerald-400 flex items-center gap-1";
+        safetyBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> 安全圏（発注可能）`;
+      }
+
+      renderPositionsList();
       populateTable();
-      updateOrderTrackerDisplay();
-
-      localStorage.setItem('fx_trade_list', JSON.stringify(tradeHistoryList));
-      localStorage.setItem('fx_monthly_goal', monthlyGoal);
-
       renderMiniBalanceChart();
+
+      // Save Local
+      localStorage.setItem('fx_start_balance', startBalance);
+      localStorage.setItem('fx_monthly_goal', monthlyGoal);
+      localStorage.setItem('fx_trade_list', JSON.stringify(tradeHistoryList));
+      localStorage.setItem('fx_positions_list', JSON.stringify(positionsList));
+
+      // Auto-Push to GitHub Gist if configured
+      if (syncToCloud && ghToken && gistId) {
+        pushToGist(false);
+      }
     }
 
     function populateTable() {
@@ -795,39 +1100,60 @@
         tr.className = "hover:bg-slate-800/40 border-b border-slate-800/50";
         tr.innerHTML = `
           <td class="p-2 text-slate-300">${t.date}</td>
-          <td class="p-2 text-slate-400">${t.qty.toLocaleString()}通貨</td>
+          <td class="p-2 text-slate-400">${t.qty.toLocaleString()}</td>
           <td class="p-2 text-right text-slate-200">${t.price.toFixed(3)}</td>
           <td class="p-2 text-right font-bold ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
             ${totalPnl >= 0 ? '+' : ''}${totalPnl.toLocaleString()}円
           </td>
           <td class="p-2 text-center">
-            <button onclick="deleteTrade(${originalIndex})" class="text-slate-500 hover:text-rose-400 transition" title="削除">
-              <i class="fa-solid fa-trash-can text-[11px]"></i>
-            </button>
+            <button onclick="deleteTrade(${originalIndex})" class="text-slate-500 hover:text-rose-400 transition"><i class="fa-solid fa-trash-can text-[11px]"></i></button>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    function simulateExecution() {
-      isPositionHeld = true;
-      const badge = document.getElementById('posStatusBadge');
-      const btn = document.getElementById('execBtn');
+    function renderMiniBalanceChart() {
+      const canvas = document.getElementById('miniBalanceCanvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      canvas.width = parent.clientWidth;
+      canvas.height = parent.clientHeight;
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width, height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
 
-      badge.className = "text-[11px] sm:text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded font-medium animate-pulse";
-      badge.textContent = `ポジション保有中（${activeBuyPrice.toFixed(3)}約定 / ${activeQty.toLocaleString()}通貨）`;
+      let accum = startBalance;
+      const points = [startBalance, ...tradeHistoryList.map(t => { accum += t.pnl + (t.swap || 0); return accum; })];
+      const minB = Math.min(...points) - 1000;
+      const maxB = Math.max(...points, startBalance + monthlyGoal) + 1000;
+      const range = maxB - minB || 1;
+      const getX = (i) => (i / (points.length - 1 || 1)) * (width - 30) + 15;
+      const getY = (val) => height - 15 - ((val - minB) / range) * (height - 30);
 
-      btn.className = "w-full bg-slate-800 text-slate-400 border border-slate-700 font-bold py-2.5 px-4 rounded-lg text-xs cursor-not-allowed";
-      btn.textContent = "ポジション保有中";
-      btn.onclick = null;
+      const yTarget = getY(startBalance + monthlyGoal);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, yTarget); ctx.lineTo(width, yTarget); ctx.stroke(); ctx.setLineDash([]);
 
-      updateDashboard();
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2; ctx.beginPath();
+      points.forEach((val, i) => {
+        const x = getX(i), y = getY(val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      points.forEach((val, i) => {
+        const x = getX(i), y = getY(val);
+        ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+      });
     }
 
     function resetData() {
-      if (confirm('トレード履歴および証拠金設定を初期値にリセットしますか？')) {
-        localStorage.clear();
+      if (confirm('この端末のローカルデータを初期値にリセットしますか？（クラウド上のGistデータは消えません）')) {
+        localStorage.removeItem('fx_trade_list');
+        localStorage.removeItem('fx_positions_list');
+        localStorage.removeItem('fx_start_balance');
+        localStorage.removeItem('fx_monthly_goal');
         location.reload();
       }
     }
